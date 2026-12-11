@@ -4,425 +4,318 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>IDE Web Profesional - Live Preview</title>
-    
-    <!-- CodeMirror CDN for proper syntax highlighting -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/theme/dracula.min.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/theme/material-darcula.min.css">
-    
     <style>
-        /* ============================================== */
-        /* 🎨 ESTILOS GLOBALES Y LAYOUT */
-        /* ============================================== */
+        /* ESTILOS GLOBALES */
         body { 
-            margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
-            background-color: #1e1e1e;
-            color: #d4d4d4;
+            margin: 0; padding: 0; font-family: 'Segoe UI', monospace; 
+            background-color: #282c34; 
+            color: #abb2bf; 
             height: 100vh; overflow: hidden;
         }
-
+        /* Cabecera Flotante */
         .header {
             position: fixed; top: 0; left: 0; right: 0; 
-            background-color: #2d2d2d;
-            color: #e0e0e0;
-            padding: 10px 20px;
+            background-color: #21252b; color: white; padding: 10px 20px;
             display: flex; justify-content: space-between; align-items: center; 
-            box-shadow: 0 2px 10px rgba(0,0,0,0.4);
-            z-index: 100;
-            flex-wrap: wrap;
-            gap: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.5); z-index: 1000;
         }
-
-        .header h1 { color: #569cd6; font-size: 18px; margin: 0; }
-        .header .controls { display: flex; gap: 10px; }
-
+        /* Contenedor IDE */
         .ide-container {
-            display: flex;
-            height: calc(100vh - 55px);
-            padding-top: 55px;
+            display: flex; height: calc(100vh - 60px); padding-top: 60px;
         }
-
-        /* PANEL IZQUIERDO: LINEAS + EDITOR */
-        .editor-wrapper {
-            flex: 1; 
-            padding: 5px;
-            display: flex;
-            flex-direction: column;
-            background-color: #282c34;
+        /* PANEL EDITOR */
+        .code-input-panel { 
+            flex: 1; padding: 15px;
+            display: flex; flex-direction: column; position: relative;
+            background-color: #282c34; border-radius: 8px;
         }
-
-        /* LÍNEAS DE NÚMERO (simuladas) */
+        /* NUMEROS DE LINEA */
         .line-numbers {
-            width: 50px; 
-            text-align: right;
-            padding: 5px;
-            color: #555;
-            font-family: 'Consolas', 'Courier New', monospace;
-            font-size: 14px;
-            line-height: 20px;
-            height: 100%;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            border-right: 1px solid #3e4451;
-        }
-
-        .line-number {
-            display: block;
-            padding: 0 8px;
-        }
-
-        /* EDITOR PRINCIPAL CON SYNTAX HIGHLIGHTING */
-        .editor-main {
-            flex: 1;
-            position: relative;
-        }
-
-        .code-editor {
-            width: 100%;
-            height: 100%;
-            font-family: 'Consolas', 'Courier New', monospace;
-            font-size: 14px;
-            line-height: 20px;
-            color: #abb2bf;
-            background-color: #282c34;
-            border: none;
-            outline: none;
+            width: 40px;
             padding: 10px;
-            resize: none;
-            overflow: hidden;
+            text-align: right;
+            color: #575656;
+            font-size: 14px;
+            user-select: none; /* Evitar seleccionar los números */
+            background-color: #2d2d2d; /* Un poco más oscuro para separar */
+            line-height: 1.5; /* Debe coincidir con el textarea */
         }
-
-        /* VISTA PREVIA */
-        .preview-output {
-            flex: 1; 
-            background-color: white;
+        /* EDITOR + SOLAPADO */
+        .editor-container {
+            position: relative;
+            flex: 1;
+            overflow: hidden; /* Para scroll interno */
         }
-
-        #previewFrame {
+        /* EL TEXTAREA */
+        #codeInput {
             width: 100%; 
             height: 100%; 
-            border: none;
+            min-height: 400px; 
+            padding: 15px; 
+            border: none; 
+            resize: none; 
+            font-family: 'Consolas', 'Courier New', monospace; 
+            font-size: 15px; 
+            color: #cccccc; /* Color claro para el cursor */
+            outline: none;
+            /* IMPORTANTE: Hacemos el textarea transparente para que se vea el resaltado */
+            caret-color: #ffffff; 
+        }
+        /* LA CAPA DE COLORES (OVERLAY) */
+        #highlightLayer {
+            position: absolute;
+            top: 0; left: 0;
+            font-size: 15px;
+            font-family: 'Consolas', 'Courier New', monospace;
+            white-space: pre; /* Para mantener saltos de línea */
+            z-index: 10; /* Por encima del textarea */
+            pointer-events: none; /* Para que puedas hacer click y seleccionar a través del texto */
+            opacity: 0.9; /* Ligeramente transparente para no perder el contraste si hay fondo */
+            /* Colores por defecto del overlay (se sobreescribirán en JS) */
+        }
+        
+        /* VISTA PREVIA */
+        .preview-output {
+            flex: 1;
+            background-color: white; 
+            border-radius: 8px;
         }
 
-        /* ESTILOS DE BOTONES */
+        /* BOTONES */
+        .controls {
+            text-align: center;
+            padding: 10px;
+        }
+
         .action-button {
-            padding: 8px 15px; 
-            font-size: 13px; 
-            cursor: pointer; 
-            border: none;
-            border-radius: 4px; 
-            transition: all 0.2s;
-            font-weight: 600;
+            padding: 8px 20px; margin: 5px; font-size: 14px; cursor: pointer; border: none;
+            border-radius: 3px; transition: background-color 0.2s;
         }
-
-        /* Ejecutar */
+        /* ESTILOS DE BOTONES */
         #btnPreview { background-color: #007bff; color: white; }
         #btnPreview:hover { background-color: #0056b3; }
-
-        /* Descargar */
-        #btnDownload { background-color: #28a745; color: white; }
-        #btnDownload:hover { background-color: #218838; }
-
-        /* Copiar */
-        #btnCopy { background-color: #17a2b8; color: white; }
-        #btnCopy:hover { background-color: #138496; }
-
-        /* Limpiar */
+        #btnRefresh { background-color: #ffc107; color: #343a40; }
+        #btnRefresh:hover { background-color: #d3ac08; }
         #btnClearAll { background-color: #dc3545; color: white; }
         #btnClearAll:hover { background-color: #c82333; }
-
-        /* Scrollbars */
-        ::-webkit-scrollbar { width: 8px; height: 8px; }
-        ::-webkit-scrollbar-track { background: #1e1e1e; }
-        ::-webkit-scrollbar-thumb { background: #555; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #444; }
+        /* Nuevo botón Descargar */
+        #btnDownload { background-color: #28a745; color: white; }
+        #btnDownload:hover { background-color: #218838; }
+        
+        /* CLASES DE RESALTADO (Colores) */
+        .tag { color: #569cd6; } /* Azul: <div>, <body>, etc */
+        .attr { color: #9cdcfe; } /* Azul claro: name=... */
+        .class { color: #dcdcaa; } /* Naranja: .className */
+        .id { color: #c586c0; } /* Rosa: #idName */
+        .string { color: #ce9178; } /* Naranja claro: "texto" */
+        .comment { color: #579057; font-style: italic; } /* Verde oscuro: /* */
+        .js-keyword { color: #c586c0; } /* JS: function, var */
     </style>
-    
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/xml/xml.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/css/css.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/javascript/javascript.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/htmlmixed/htmlmixed.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/ruby/ruby.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/rust/rust.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/shell/shell.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/yaml/yaml.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/protobuf/protobuf.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/clike/clike.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/clojure/clojure.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/commonlisp/commonlisp.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/d/c.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/diff/diff.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/dockerfile/dockerfile.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/dylan/dylan.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/factor/factor.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/floren/floren.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/gfm/gfm.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/go/go.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/groovy/groovy.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/haskell/haskell.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/haxe/haxe.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/htmlmixed/htmlmixed.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/java/java.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/jsx/jsx.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/json/json.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/livescript/livescript.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/lua/lua.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/markdown/markdown.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/mbox/mbox.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/mirc/mirc.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/mllike/mllike.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/ntriples/ntriples.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/ogtl/ogtl.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/pascal/pascal.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/pig/pig.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/properties/properties.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/puppet/puppet.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/python/python.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/r/rlang.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/raku/raku.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/rdoc/rdoc.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/robots/robots.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/rst/rst.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/htmldjango/htmldjango.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/stex/stex.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/stex/stex.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/stex/stex.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/swift/swift.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/swift/swift.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/taggerscript/taggerscript.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/tcl/tcl.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/tornado/tornado.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/turbofish/turbofish.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/turtle/turtle.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/twig/twig.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/vbscript/vbscript.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/velocity/velocity.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/vhdl/vhdl.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/vim/vim.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/verilog/verilog.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/vim/vim.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/vue/vue.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/wast/wast.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/webidl/webidl.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/xml/xml.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/xquery/xquery.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/xquery/xquery.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/yaml/yaml.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/yaml/yaml.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/yaml/yaml.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/z80/z80.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/zone.js/zone.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/index.js"></script>
 </head>
 <body>
 
     <!-- CABECERA -->
     <div class="header">
-        <h1>🖥️ Live IDE Preview</h1>
+        <h1>🖥️ Editor Web - Live Preview IDE</h1>
         <div class="controls">
             <button id="btnPreview" class="action-button" onclick="updatePreview()">▶️ Ejecutar</button>
-            <button id="btnDownload" class="action-button" onclick="downloadCode()">💾 Descargar</button>
-            <button id="btnCopy" class="action-button" onclick="copyCode()">📋 Copiar</button>
+            <button id="btnRefresh" class="action-button" onclick="updatePreview()">🔄 Refrescar</button>
             <button id="btnClearAll" class="action-button" onclick="clearAll()">🗑️ Limpiar</button>
+            <!-- NUEVO BOTÓN: DESCARGAR -->
+            <button id="btnDownload" class="action-button" onclick="downloadCode()">💾 Descargar</button>
         </div>
     </div>
 
-    <!-- CONTENEDOR PRINCIPAL -->
+    <!-- CONTENEDOR IDE -->
     <div class="ide-container">
-
-        <!-- PANEL IZQUIERDO: LÍNEAS + EDITOR -->
-        <div class="editor-wrapper">
-            <!-- CONTENEDOR DE LÍNEAS -->
-            <div class="line-numbers" id="lineNumbersContainer">
-                <div class="line-number">1</div>
-                <div class="line-number">2</div>
-                <div class="line-number">3</div>
-                <div class="line-number">4</div>
-                <div class="line-number">5</div>
+        <!-- PANEL IZQUIERDA: EDITOR CON LÍNEAS -->
+        <div class="code-input-panel">
+            <!-- Columna de Números -->
+            <div class="line-numbers" id="lineNumbers" style="display: none;"> <!-- Oculto por defecto hasta que haya texto -->
+                <!-- Los números se generan aquí con JS -->
             </div>
             
-            <!-- EDITOR PRINCIPAL -->
-            <div class="editor-main">
-                <textarea class="code-editor" id="codeInput" name="codeInput">
-<!-- Bienvenido al nuevo IDE. 
-Este es el único campo que controla todo (HTML, CSS y JS). -->
-
-<!DOCTYPE html>
-<html>
-<head>
-    <!-- Aquí el navegador renderiza tu código -->
-</head>
-<body>
-    <h1 style="color: #28a745;">¡Vista Previa Perfecta!</h1>
-    <p>El código está siendo ejecutado en tiempo real gracias al motor de renderizado.</p>
-</body>
-</html>
-                </textarea>
+            <div class="editor-container">
+                <textarea id="codeInput" oninput="handleInput()"></textarea>
+                <!-- Capa Invisible para Colores -->
+                <div id="highlightLayer"></div>
             </div>
         </div>
 
-        <!-- PANEL DERECHA: VISTA PREVIA -->
+        <!-- PANEL DERECHA: PREVIEW -->
         <div class="preview-output">
             <iframe id="previewFrame"></iframe>
         </div>
-
     </div>
 
 <script>
-    // ==============================================
-    // CODE EDITOR CON SYNTAX HIGHLIGHTING
-    // ==============================================
-    
-    // Cargar CodeMirror
-    CodeMirror = window.CodeMirror;
-    
-    // Configurar editor con resaltado de sintaxis
-    const editor = CodeMirror.fromTextArea(document.getElementById('codeInput'), {
-        mode: 'htmlmixed',
-        theme: 'material-darcula',
-        lineNumbers: true,
-        lineWrapping: true,
-        tabSize: 4,
-        indentUnit: 4,
-        extraKeys: {
-            'Tab': function(cm) {
-                const selection = cm.getSelections();
-                cm.replaceSelections(selection);
-            }
-        }
-    });
-    
-    // Configurar line numbers container
-    const lineNumbersContainer = document.getElementById('lineNumbersContainer');
-    
-    // Función para renderizar líneas
-    function renderLineNumbers() {
-        const lines = editor.lineCount();
-        
-        lineNumbersContainer.innerHTML = '';
-        for (let i = 1; i <= lines; i++) {
-            const num = document.createElement('div');
-            num.className = 'line-number';
-            num.innerText = i;
-            lineNumbersContainer.appendChild(num);
-        }
-    }
-    
-    // Sync scroll between line numbers and editor
-    function handleScroll() {
-        lineNumbersContainer.scrollTop = editor.getScrollInfo().top;
-    }
-    
-    // Función para generar línea numbers inicial
-    function renderLineNumbersInitial() {
-        renderLineNumbers();
-        handleScroll();
-    }
-    
-    // ==============================================
-    // LÓGICA DE LA VISTA PREVIA (Motor Renderizador)
-    // ==============================================
-    
+    // --- LÓGICA PRINCIPAL ---
     const codeInput = document.getElementById('codeInput');
+    const highlightLayer = document.getElementById('highlightLayer');
+    const lineNumbers = document.getElementById('lineNumbers');
     const previewFrame = document.getElementById('previewFrame');
-    
-    // Actualizar preview
+
+    // 1. MOTOR RENDERIZADOR (Funcionalidad Original)
     function updatePreview() {
         const userCode = codeInput.value;
-        
-        // Motor ensambla el documento completo
+
         const fullDocument = `
             <!DOCTYPE html>
             <html>
             <head>
-                <title>Resultado de la Ejecución</title>
+                <title>Resultado IDE</title>
                 <style>
-                    body { font-family: sans-serif; margin: 40px; }
-                    /* El código del usuario se inserta aquí */
+                    /* Aquí iría CSS extra si lo necesitaras, 
+                       pero el CSS del usuario ya está en el código -->
                 </style>
             </head>
             <body>
-                ${userCode}
-                <br><br>
-                <hr style="color: #ccc;">
-                <small>Generated by Live IDE Preview</small>
+                ${userCode} 
+                <div style="margin-top:20px; color:#555; font-size:12px;"><!-- Generado por IDE -->
+                </div>
             </body>
             </html>
         `;
-        
-        // Inyección en el iframe
+
         try {
             const iframeDoc = previewFrame.contentWindow.document;
             iframeDoc.open(); 
             iframeDoc.write(fullDocument); 
             iframeDoc.close(); 
         } catch (e) {
-            console.error("Error al cargar iframe:", e);
+            console.error("Error renderizado:", e);
         }
     }
-    
-    // ==============================================
-    // FUNCIONES DE UTILIDAD
-    // ==============================================
-    
-    // Descargar archivo .html
+
+    // 2. GENERADOR DE LÍNEAS DE CÓDIGO
+    function updateLineNumbers() {
+        const text = codeInput.value;
+        const lines = text.split('\n');
+        let lineHtml = '';
+        for (let i = 0; i < lines.length; i++) {
+            lineHtml += (i + 1) + '<br>';
+        }
+        // Limitamos a 50 líneas para no saturar si el archivo es inmenso
+        if (lines.length > 50) {
+            lineHtml = lines.slice(0, 50).map((_, i) => i + 1).join('<br>') + '<br>...';
+        }
+        
+        if (lines.length > 0) {
+            lineNumbers.style.display = 'block';
+            lineNumbers.innerHTML = lineHtml;
+            // Ajustar altura al textarea
+            lineNumbers.style.lineHeight = codeInput.style.lineHeight;
+            lineNumbers.style.fontSize = codeInput.style.fontSize;
+        } else {
+            lineNumbers.style.display = 'none';
+        }
+    }
+
+    // 3. DESTACADO DE SINTAXIS (Overlay)
+    function highlightCode(code) {
+        // Regex simple para destacar elementos comunes
+        let html = code;
+
+        // Colores por defecto para las clases
+        const styles = `
+            .tag { color: #569cd6; } 
+            .attr { color: #9cdcfe; } 
+            .class { color: #dcdcaa; } 
+            .id { color: #c586c0; } 
+            .string { color: #ce9178; } 
+            .comment { color: #579057; } 
+            .js-keyword { color: #569cd6; } 
+        `;
+        // Injectamos los estilos en el highlightLayer para que se vean los colores
+        highlightLayer.style.cssText += styles;
+
+        // Reemplazos Regex para colorear texto
+        // 1. Comentarios CSS (/* ... */)
+        html = html.replace(/(\/\*[\s\S]*?\*\/)/g, '<span class="comment">$1</span>');
+        
+        // 2. Comentarios JS (// ... )
+        html = html.replace(/(\/\/.*)/g, '<span class="comment">$1</span>');
+
+        // 3. Strings CSS ( 'texto' o "texto" )
+        html = html.replace(/('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")/g, '<span class="string">$&</span>');
+
+        // 4. HTML Tags
+        // Matcheamos <tag ... >
+        html = html.replace(/(&lt;([a-z0-9]+)(?:\s+[^&=]+?\/?|\s+))*\s*(&gt;)/g, '<span class="tag">&lt;$2$3&gt;</span>');
+        
+        // 5. ID de clases (#clase)
+        html = html.replace(/#[a-zA-Z0-9_-]+/g, '<span class="id">$&</span>');
+        
+        // 6. Palabras clave JS (funciones, var, let, const, if, return, etc)
+        const keywords = ['var', 'let', 'const', 'function', 'return', 'if', 'else', 'for', 'while', 'document', 'window', 'console', 'window.onload', 'function ', 'const ', 'let ', 'var '];
+        const kwRegex = new RegExp(`\\b(${keywords.join('|')})\\b`, 'gi');
+        html = html.replace(kwRegex, '<span class="js-keyword">$&</span>');
+
+        // 7. Attributes HTML (name="value")
+        // Añadimos estilo a atributos simples
+        html = html.replace(/([a-zA-Z0-9-_]+)(?:\s*=\s*("|')(.*?)(?=\1))*\s*/g, '<span class="attr">$&</span>');
+
+        return html;
+    }
+
+    // 4. MANEJO DEL EVENTO INPUT (TODO)
+    function handleInput() {
+        updatePreview();
+        updateLineNumbers();
+        updateHighlighter();
+    }
+
+    // Actualizar solo el resaltado (muy rápido)
+    function updateHighlighter() {
+        const code = codeInput.value;
+        highlightLayer.innerHTML = highlightCode(code);
+    }
+
+    // 5. DESCARGAR CÓDIGO
     function downloadCode() {
         const text = codeInput.value;
         const blob = new Blob([text], { type: 'text/html' });
         const url = URL.createObjectURL(blob);
         
+        // Crea link temporal
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'preview.html';
+        a.download = 'mi-web.html';
+        a.style.display = 'none';
+        
+        // Click virtual
+        document.body.appendChild(a);
         a.click();
         
+        // Limpieza
+        document.body.removeChild(a);
         URL.revokeObjectURL(url);
     }
-    
-    // Copiar al portapapeles
-    function copyCode() {
-        codeInput.select();
-        document.execCommand('copy');
-        codeInput.blur();
-        
-        const btn = document.getElementById('btnCopy');
-        const originalText = btn.innerHTML;
-        btn.innerHTML = '✓ Copiado!';
-        setTimeout(() => {
-            btn.innerHTML = originalText;
-        }, 1000);
-    }
-    
-    // Limpiar todo
+
+    // --- LIMPIAR ---
     function clearAll() {
         codeInput.value = ''; 
-        renderLineNumbersInitial();
+        lineNumbers.style.display = 'none';
+        highlightLayer.innerHTML = '';
         updatePreview();
     }
-    
-    // ==============================================
-    // EVENTOS E INICIALIZACIÓN
-    // ==============================================
-    
-    // Eventos del editor
-    editor.on('change', () => {
-        updatePreview();
-        renderLineNumbers();
-    });
-    
-    editor.on('scroll', handleScroll);
-    
-    // Inicialización
+
+    // --- INICIALIZACIÓN ---
+    // Resaltar el texto inicial al cargar
     window.onload = () => {
-        renderLineNumbersInitial();
         updatePreview();
-        
-        // Ejecutar al cargar
-        updatePreview();
+        // Pequeño delay para asegurar que el DOM del iframe cargó
+        setTimeout(updateHighlighter, 500); 
     };
-    
+
+    // --- SINCRONIZACIÓN DE SCROLL ---
+    // Para que el texto coloreado se mueva junto con el textarea
+    const container = document.querySelector('.editor-container');
+    codeInput.addEventListener('scroll', () => {
+        highlightLayer.scrollTop = codeInput.scrollTop;
+        highlightLayer.scrollLeft = codeInput.scrollLeft;
+    });
+
 </script>
 </body>
 </html>
