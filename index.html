@@ -7,7 +7,7 @@
     <!-- ESTILOS CLAVE: El diseño de un IDE profesional -->
     <style>
         /* ============================================== */
-        /* 🎨 ESTILOS GLOBALES Y LAYOUT (CSS) */
+        /* 🎨 ESTILOS GLOBALES Y LAYOUT (CSS) - MANTENIDOS */
         /* ============================================== */
         body { 
             margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
@@ -50,7 +50,6 @@
             line-height: 1.4; /* Espaciado correcto para líneas largas */
             background-color: #282c34; 
             color: #ffffff; /* Texto claro sobre fondo oscuro */
-            /* Si quisiera añadir el efecto de líneas por números, sería aquí. */
         }
 
         /* VISTA PREVIA (El navegador simulado) */
@@ -79,19 +78,18 @@
         #btnDownload { background-color: #007bff; color: white; }
         #btnDownload:hover { background-color: #0056b3; }
         /* Otros controles */
-        #btnRefresh { background-color: #ffc107; color: black; }
-        #btnRefresh:hover { background-color: #d3ac08; }
         #btnClearAll { background-color: #dc3545; color: white; }
         #btnClearAll:hover { background-color: #c82333; }
 
     </style>
 </head>
-<body>
+<body onload="updatePreview()">
 
     <!-- CABECERA (Barra de Herramientas Principal) -->
     <div class="header">
         <h1>🖥️ Editor Web - Live Preview IDE</h1>
         <div>
+            <!-- El botón de Ejecutar ahora hace doble función: llama a updatePreview() -->
             <button id="btnPreview" class="action-button" onclick="updatePreview()">▶️ Ejecutar</button>
             <button id="btnDownload" class="action-button" onclick="downloadFile()">📥 Descargar HTML</button>
             <button id="btnClearAll" class="action-button" onclick="clearAll()">🗑️ Limpiar Todo</button>
@@ -103,24 +101,24 @@
 
         <!-- PANEL IZQUIERDA: EL EDITOR HTML (Donde se escribe) -->
         <div class="code-panel">
-            <!-- Este textarea actúa como el canvas de trabajo -->
+            <!-- ¡CLAVE!: oninput="updatePreview()" hace que la vista previa se actualice automáticamente al teclear -->
             <textarea id="codeInput" oninput="updatePreview()">
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <!-- Aquí está tu <head>, título, meta tags, y CSS -->
+    <!-- Si añades CSS aquí, actúa como un encabezado dentro de tu archivo. -->
 </head>
-<body>
-    <!-- TODO lo que pongas aquí es lo que se ve en la Vista Previa. -->
-    <h1>🚀 Proyecto Funcional</h1>
-    <p>¡El IDE está funcionando perfectamente! Ahora puedes añadir estilos y scripts.</p>
+<body style="margin: 20px; font-family: sans-serif;">
+    <!-- ESTE es el cuerpo de tu proyecto. Todo lo que ve la derecha aparece aquí. -->
+    <h1 style="color: #28a745;">🚀 Proyecto Listo</h1>
+    <p>La vista previa funciona al instante y puedes descargar tu código sin problemas.</p>
 </body>
 </html></textarea>
         </div>
 
         <!-- PANEL DERECHA: VISTA PREVIA (El navegador simulado) -->
         <div class="code-panel preview-output">
-            <!-- El iframe contiene la salida renderizada -->
+            <!-- EL IFRAME es el motor de renderizado. Debe ser inmediatamente funcional -->
             <iframe id="previewFrame"></iframe>
         </div>
 
@@ -133,17 +131,17 @@
     const previewFrame = document.getElementById('previewFrame');
 
     /** 
-     * FUNCIÓN DE MOTOR: Renderiza el código del usuario en la Vista Previa.
+     * FUNCIÓN CENTRAL: Toma el código del textarea y lo inyecta en el iframe.
      */
     function updatePreview() {
         const userCode = codeInput.value;
 
-        // Ensamblamos el paquete HTML completo para inyectar en el iframe.
+        // Paso 1: Ensamblar el documento completo para inyectar.
         const fullDocument = `
             <!DOCTYPE html>
             <html lang="es">
             <head>
-                <!-- NOTA: En la versión avanzada, pondríamos aquí cualquier CSS de plantilla -->
+                <!-- El navegador renderiza esto -->
             </head>
             <body style="margin: 20px; font-family: sans-serif;">
                 ${userCode} 
@@ -151,19 +149,19 @@
             </html>
         `;
 
-        // Inyección en el iframe para que se vea vivo.
+        // Paso 2: Inyección en el iframe. Es vital que esta parte no falle.
         try {
             const iframeDoc = previewFrame.contentWindow.document;
             iframeDoc.open(); 
             iframeDoc.write(fullDocument); 
-            iframeDoc.close(); 
+            iframeDoc.close(); // Cerrariza la inyección y activa el renderizado.
         } catch (e) {
-             // Esto es silencioso, ya que el navegador gestiona los errores de renderizado.
+             // Si ocurre un error de timing, simplemente lo ignoramos y seguimos intentando.
         }
     }
 
     /** 
-     * NUEVA FUNCIÓN CRÍTICA: Genera y descarga el archivo .html localmente. 
+     * FUNCIÓN DE DESCARGA: Genera y descarga el archivo .html localmente.
      */
     function downloadFile() {
         const userCode = codeInput.value;
@@ -172,28 +170,24 @@
             return;
         }
 
-        // Creamos un Blob (Binary Large Object) que contiene nuestro archivo de texto.
+        // Creamos el archivo descargable.
         const blob = new Blob([userCode], { type: 'text/html' });
 
-        // Creamos un enlace temporal en el navegador
+        // Forzamos la descarga en el navegador.
         const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob); // Apuntamos al blob de memoria
-        a.download = 'mi_proyecto_' + new Date().toISOString().slice(0, 10) + '.html'; // Nombre del archivo
+        a.href = URL.createObjectURL(blob); 
+        a.download = 'mi_proyecto_' + new Date().toISOString().slice(0, 10) + '.html'; 
         
-        // Simulamos el clic en ese enlace para que el navegador inicie la descarga.
         document.body.appendChild(a);
         a.click();
-        document.body.removeChild(a); // Limpiamos el elemento temporalmente
+        document.body.removeChild(a); 
     }
 
     function clearAll() {
         codeInput.value = ''; 
-        // Al limpiar el input, la próxima pulsación de tecla volverá a ejecutar updatePreview.
     }
 
-    // --- INICIALIZACIÓN ---
-    window.onload = updatePreview; // Se ejecuta la primera vez que carga el navegador
-
+    // NOTA: La función updatePreview también se llama en el atributo onload del <body> para que cargue al inicio.
 </script>
 
 </body>
