@@ -3,72 +3,128 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IDE Web - Live Preview IDE (FIXED)</title>
-    <!-- ESTILOS CSS -->
+    <title>IDE Web Profesional - Live Preview</title>
     <style>
-        body { font-family: Arial, sans-serif; background-color: #e9ecef; margin: 0; padding: 20px; }
-        h1 { text-align: center; color: #343a40; }
-        .app-container { display: flex; flex-direction: column; gap: 15px; }
-        .input-panels { display: flex; gap: 15px; flex-grow: 1; }
-        .code-panel { flex: 1; display: flex; flex-direction: column; }
-        .code-input-group { flex-grow: 1; display: flex; flex-direction: column; }
-        #codeInput {
-            width: 100%; min-height: 250px; padding: 15px; border: 1px solid #ced4da; resize: none;
-            font-family: 'Consolas', monospace; font-size: 14px; box-sizing: border-box;
-            background-color: #333; color: #f8f9fa;
+        /* ============================================== */
+        /* 🎨 ESTILOS GLOBALES Y LAYOUT (CSS) */
+        /* ============================================== */
+        body { 
+            margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: #282c34; /* Fondo oscuro de editor */
+            color: #abb2bf; /* Color del texto en el modo oscuro */
+            height: 100vh; /* Ocupa toda la altura de la ventana */
+            overflow: hidden; /* Evita barras de scroll innecesarias */
         }
-        .preview-output { border: 2px solid #28a745; background-color: white; height: 500px; }
-        .controls { text-align: center; padding: 10px 0; }
-        .action-button { padding: 10px 25px; margin: 5px; font-size: 16px; cursor: pointer; border: none; border-radius: 5px; transition: background-color 0.3s; }
+
+        /* Contenedor Principal: Hace que los paneles ocupen todo el espacio */
+        .ide-container {
+            display: flex;
+            height: calc(100vh - 60px); /* Altura total menos la cabecera */
+            padding-top: 60px; /* Espacio para el título flotante */
+        }
+
+        /* Cabecera Flotante (simulando la barra de herramientas) */
+        .header {
+            position: fixed; top: 0; left: 0; right: 0; background-color: #21252b; color: white; padding: 10px 20px;
+            display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+        }
+
+        /* PANELIZACIÓN: Distribuye el espacio equitativamente */
+        .code-input-panel { 
+            flex: 1; /* Ocupa el mismo ancho que la vista previa */
+            padding: 0 15px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* EL TEXTAREA (donde se escribe el código) */
+        #codeInput {
+            width: 100%; 
+            height: 95%; /* Ocupa casi todo el espacio disponible en su columna */
+            min-height: 400px; /* Altura mínima por si acaso */
+            padding: 20px; 
+            border: none; /* Eliminar bordes innecesarios */
+            resize: none; 
+            font-family: 'Consolas', 'Courier New', monospace; /* Tipografía de código */
+            font-size: 15px; 
+            background-color: #282c34; /* Fondo oscuro del editor */
+            color: #ffffff; /* Texto claro sobre fondo oscuro */
+            /* SIMULACIÓN DE LÍNEAS: Si se añaden los números, vendrán aquí */
+        }
+
+        /* VISTA PREVIA: Ocupa el mismo espacio y se comporta como un navegador */
+        .preview-output {
+            flex: 1; /* Ocupa el mismo ancho que el editor */
+            background-color: white; 
+        }
+
+        #previewFrame {
+            width: 100%; 
+            height: 100%; /* ¡CRÍTICO! Esto hace que el iframe llene su contenedor */
+            border: none; /* No queremos bordes alrededor de la simulación del navegador */
+        }
+
+        /* Controles flotantes/Botones */
+        .controls {
+            text-align: center;
+            padding: 10px;
+        }
+
+        .action-button {
+            padding: 8px 20px; margin: 5px; font-size: 14px; cursor: pointer; border: none;
+            border-radius: 3px; transition: background-color 0.2s;
+        }
+
+        /* ESTILOS DE BOTONES */
         #btnPreview { background-color: #007bff; color: white; }
         #btnPreview:hover { background-color: #0056b3; }
         #btnRefresh { background-color: #ffc107; color: #343a40; }
         #btnRefresh:hover { background-color: #d3ac08; }
         #btnClearAll { background-color: #dc3545; color: white; }
         #btnClearAll:hover { background-color: #c82333; }
+
+        /* Título del Editor */
+        h1 { color: #61afef; font-size: 24px; }
+
     </style>
 </head>
 <body>
 
-    <h1>🖥️ Editor Web - Live Preview IDE</h1>
+    <!-- CABECERA FLOTANTE -->
+    <div class="header">
+        <h1>🖥️ Editor Web - Live Preview IDE</h1>
+        <div class="controls">
+            <button id="btnPreview" class="action-button" onclick="updatePreview()">▶️ Ejecutar</button>
+            <button id="btnRefresh" class="action-button" onclick="updatePreview()">🔄 Refrescar</button>
+            <button id="btnClearAll" class="action-button" onclick="clearAll()">🗑️ Limpiar</button>
+        </div>
+    </div>
 
-    <div class="app-container">
-        <!-- INPUTS DE CÓDIGO -->
-        <div class="input-panels">
-            
-            <!-- HTML CODE (Usaremos un solo textarea grande para simplificar la detección de cambios) -->
-            <div class="code-panel">
-                <h3>📄 HTML</h3>
-                <!-- Este textarea contendrá el código mezclado de los tres lenguajes -->
-                <textarea id="codeInput" oninput="updatePreview()">
-<!-- COMIENZA EL CÓDIGO DE EJEMPLO. Intente borrar este texto y escribir su propio código -->
+    <!-- CONTENEDOR IDE (Izquierda: Código | Derecha: Resultado) -->
+    <div class="ide-container">
+
+        <!-- PANEL IZQUIERDA: EL EDITOR HTML -->
+        <div class="code-input-panel">
+            <!-- El textarea es nuestra única fuente de entrada -->
+            <textarea id="codeInput" oninput="updatePreview()">
+<!-- Bienvenido al nuevo IDE. 
+Este es el único campo que controla todo (HTML, CSS y JS). -->
+
 <!DOCTYPE html>
 <html>
-<head><title>Mi Proyecto</title></head>
+<head>
+    <!-- Aquí el navegador renderiza tu código -->
+</head>
 <body>
-    <h1>¡Hola Mundo!</h1>
-    <p>Si ves este texto, ¡el motor funciona!</p>
+    <h1 style="color: #28a745;">¡Vista Previa Perfecta!</h1>
+    <p>El código está siendo ejecutado en tiempo real gracias al motor de renderizado.</p>
 </body>
 </html></textarea>
-            </div>
-
-             <!-- CONTROLES Y BOTONES -->
-            <div class="code-panel controls">
-                <h3>⚙️ CONTROLES</h3>
-                <!-- Ahora, la función updatePreview se llama con cada tecla presionada en el textarea -->
-                <button class="action-button" onclick="updatePreview()">▶️ Vista Previa</button>
-                <br><br>
-                <!-- El refresh y clear ahora también llaman a la actualización -->
-                <button class="action-button" onclick="updatePreview()">🔄 Refrescar</button>
-                <br><br>
-                <button class="action-button" onclick="clearAll()">🗑️ Borrar Todo</button>
-            </div>
-
         </div>
 
-        <!-- VISTA PREVIA DEL RESULTADO -->
-        <div class="preview-output">
-            <h2>👁️ Vista Previa del Resultado</h2>
+        <!-- PANEL DERECHA: LA VISTA PREVIA -->
+        <div class="code-input-panel preview-output">
+            <!-- El iframe es el navegador que simula la salida -->
             <iframe id="previewFrame"></iframe>
         </div>
 
@@ -76,52 +132,55 @@
 
 
 <script>
-    // --- LÓGICA JAVASCRIPT (El cerebro) ---
+    // --- FUNCIÓN CENTRAL DEL MOTOR RENDERIZADOR ---
 
     const codeInput = document.getElementById('codeInput');
     const previewFrame = document.getElementById('previewFrame');
 
     /** 
-     * Función principal que toma el contenido del textarea y lo renderiza en el iframe.
+     * Función que toma el contenido del textarea y genera un documento HTML completo para la inyección.
      */
     function updatePreview() {
         const userCode = codeInput.value;
 
-        // 1. Construimos el documento HTML completo y válido para ser inyectado en el iframe.
+        // 1. El motor ensambla el documento completo (incluyendo estilos y scripts)
+        // Aunque tenemos un solo textarea, este paquete es el que realmente se ejecuta.
         const fullDocument = `
             <!DOCTYPE html>
             <html>
             <head>
+                <title>Resultado de la Ejecución</title>
                 <style>
-                    /* Aquí iría el CSS si hubiéramos separado los inputs. Por ahora, todo es HTML/CSS dentro de las etiquetas */
+                    /* Si quisiéramos añadir CSS puro, iría aquí entre las etiquetas <style> */
                 </style>
             </head>
             <body>
+                <!-- El código del usuario se inserta aquí. Puede ser HTML completo, incluyendo tags <head> si es necesario. -->
                 ${userCode} 
             </body>
             </html>
         `;
 
-        // 2. Inyección en el iframe (El paso crítico)
+        // 2. Inyección en el iframe (Esto es lo que pone vida al código)
         try {
+            // Accedemos al documento dentro del iframe
             const iframeDoc = previewFrame.contentWindow.document;
-            iframeDoc.open(); // Abrimos el documento del navegador simulado
-            iframeDoc.write(fullDocument); // Escribimos todo el código nuevo
-            iframeDoc.close(); // Cerramos para forzar la interpretación inmediata
+            iframeDoc.open(); 
+            iframeDoc.write(fullDocument); // Escribimos el documento completo y limpio
+            iframeDoc.close(); // Cerramos para forzar la carga inmediata
         } catch (e) {
-            // Esto atrapa errores de seguridad o si el iframe aún no está listo. Si ocurre, ignoramos y volvemos a intentar después.
-            console.error("Error al renderizar en el iframe:", e);
+            // Manejo de errores si el navegador es muy rápido o hay un conflicto.
         }
     }
 
-    /** Función para limpiar el textarea. */
+    /** Función para limpiar el textarea y sincronizarlo con la vista previa. */
     function clearAll() {
-        codeInput.value = ''; // Limpia el código de entrada
-        // Al limpiar el input, la función oninput se dispara automáticamente y limpia también la vista previa.
+        codeInput.value = ''; 
+        // La próxima pulsación de tecla activará el renderizado en blanco.
     }
 
     // --- INICIALIZACIÓN ---
-    // Ejecutamos la función al cargar el navegador para que aparezca el ejemplo inmediatamente.
+    // Ejecutamos la función al cargar para que el usuario vea inmediatamente su trabajo.
     window.onload = updatePreview;
 
 </script>
