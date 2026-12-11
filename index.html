@@ -1,321 +1,369 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IDE Web Profesional - Live Preview</title>
-    <style>
-        /* ESTILOS GLOBALES */
-        body { 
-            margin: 0; padding: 0; font-family: 'Segoe UI', monospace; 
-            background-color: #282c34; 
-            color: #abb2bf; 
-            height: 100vh; overflow: hidden;
-        }
-        /* Cabecera Flotante */
-        .header {
-            position: fixed; top: 0; left: 0; right: 0; 
-            background-color: #21252b; color: white; padding: 10px 20px;
-            display: flex; justify-content: space-between; align-items: center; 
-            box-shadow: 0 2px 5px rgba(0,0,0,0.5); z-index: 1000;
-        }
-        /* Contenedor IDE */
-        .ide-container {
-            display: flex; height: calc(100vh - 60px); padding-top: 60px;
-        }
-        /* PANEL EDITOR */
-        .code-input-panel { 
-            flex: 1; padding: 15px;
-            display: flex; flex-direction: column; position: relative;
-            background-color: #282c34; border-radius: 8px;
-        }
-        /* NUMEROS DE LINEA */
-        .line-numbers {
-            width: 40px;
-            padding: 10px;
-            text-align: right;
-            color: #575656;
-            font-size: 14px;
-            user-select: none; /* Evitar seleccionar los números */
-            background-color: #2d2d2d; /* Un poco más oscuro para separar */
-            line-height: 1.5; /* Debe coincidir con el textarea */
-        }
-        /* EDITOR + SOLAPADO */
-        .editor-container {
-            position: relative;
-            flex: 1;
-            overflow: hidden; /* Para scroll interno */
-        }
-        /* EL TEXTAREA */
-        #codeInput {
-            width: 100%; 
-            height: 100%; 
-            min-height: 400px; 
-            padding: 15px; 
-            border: none; 
-            resize: none; 
-            font-family: 'Consolas', 'Courier New', monospace; 
-            font-size: 15px; 
-            color: #cccccc; /* Color claro para el cursor */
-            outline: none;
-            /* IMPORTANTE: Hacemos el textarea transparente para que se vea el resaltado */
-            caret-color: #ffffff; 
-        }
-        /* LA CAPA DE COLORES (OVERLAY) */
-        #highlightLayer {
-            position: absolute;
-            top: 0; left: 0;
-            font-size: 15px;
-            font-family: 'Consolas', 'Courier New', monospace;
-            white-space: pre; /* Para mantener saltos de línea */
-            z-index: 10; /* Por encima del textarea */
-            pointer-events: none; /* Para que puedas hacer click y seleccionar a través del texto */
-            opacity: 0.9; /* Ligeramente transparente para no perder el contraste si hay fondo */
-            /* Colores por defecto del overlay (se sobreescribirán en JS) */
-        }
-        
-        /* VISTA PREVIA */
-        .preview-output {
-            flex: 1;
-            background-color: white; 
-            border-radius: 8px;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-        /* BOTONES */
-        .controls {
-            text-align: center;
-            padding: 10px;
-        }
+<title>IDE Web Profesional - CodeMirror</title>
 
-        .action-button {
-            padding: 8px 20px; margin: 5px; font-size: 14px; cursor: pointer; border: none;
-            border-radius: 3px; transition: background-color 0.2s;
-        }
-        /* ESTILOS DE BOTONES */
-        #btnPreview { background-color: #007bff; color: white; }
-        #btnPreview:hover { background-color: #0056b3; }
-        #btnRefresh { background-color: #ffc107; color: #343a40; }
-        #btnRefresh:hover { background-color: #d3ac08; }
-        #btnClearAll { background-color: #dc3545; color: white; }
-        #btnClearAll:hover { background-color: #c82333; }
-        /* Nuevo botón Descargar */
-        #btnDownload { background-color: #28a745; color: white; }
-        #btnDownload:hover { background-color: #218838; }
-        
-        /* CLASES DE RESALTADO (Colores) */
-        .tag { color: #569cd6; } /* Azul: <div>, <body>, etc */
-        .attr { color: #9cdcfe; } /* Azul claro: name=... */
-        .class { color: #dcdcaa; } /* Naranja: .className */
-        .id { color: #c586c0; } /* Rosa: #idName */
-        .string { color: #ce9178; } /* Naranja claro: "texto" */
-        .comment { color: #579057; font-style: italic; } /* Verde oscuro: /* */
-        .js-keyword { color: #c586c0; } /* JS: function, var */
-    </style>
+<!-- CodeMirror -->
+<link rel="stylesheet"
+href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+
+<link rel="stylesheet"
+href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closetag.min.js"></script>
+
+<style>
+
+*{
+    box-sizing:border-box;
+}
+
+body{
+    margin:0;
+    font-family:'Segoe UI',sans-serif;
+    background:#1e1e1e;
+    color:white;
+    overflow:hidden;
+}
+
+.header{
+    height:60px;
+    background:#252526;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:0 20px;
+    border-bottom:1px solid #333;
+}
+
+.header h1{
+    margin:0;
+    font-size:20px;
+    color:#4FC3F7;
+}
+
+.controls{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+}
+
+.action-button{
+    border:none;
+    border-radius:6px;
+    padding:8px 15px;
+    cursor:pointer;
+    font-weight:600;
+    transition:.2s;
+}
+
+.action-button:hover{
+    transform:translateY(-1px);
+}
+
+#btnRun{
+    background:#0078d7;
+    color:white;
+}
+
+#btnDownload{
+    background:#28a745;
+    color:white;
+}
+
+#btnClear{
+    background:#dc3545;
+    color:white;
+}
+
+#btnFull{
+    background:#6f42c1;
+    color:white;
+}
+
+.ide-container{
+    display:flex;
+    height:calc(100vh - 90px);
+}
+
+.editor-panel{
+    width:50%;
+    min-width:250px;
+}
+
+.resizer{
+    width:6px;
+    background:#333;
+    cursor:col-resize;
+}
+
+.preview-panel{
+    flex:1;
+    background:white;
+}
+
+.CodeMirror{
+    height:100%;
+    font-size:15px;
+}
+
+#previewFrame{
+    width:100%;
+    height:100%;
+    border:none;
+    background:white;
+}
+
+.status-bar{
+    height:30px;
+    background:#007acc;
+    color:white;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:0 12px;
+    font-size:12px;
+}
+
+.status-left,
+.status-right{
+    display:flex;
+    gap:20px;
+}
+
+.toast{
+    position:fixed;
+    right:20px;
+    bottom:20px;
+    background:#28a745;
+    color:white;
+    padding:12px 16px;
+    border-radius:6px;
+    box-shadow:0 4px 12px rgba(0,0,0,.3);
+    z-index:9999;
+    animation:fadeIn .2s ease;
+}
+
+@keyframes fadeIn{
+    from{
+        opacity:0;
+        transform:translateY(20px);
+    }
+    to{
+        opacity:1;
+        transform:translateY(0);
+    }
+}
+
+@media(max-width:900px){
+
+    .ide-container{
+        flex-direction:column;
+    }
+
+    .editor-panel{
+        width:100%!important;
+        height:50%;
+    }
+
+    .preview-panel{
+        height:50%;
+    }
+
+    .resizer{
+        display:none;
+    }
+}
+
+</style>
 </head>
+
 <body>
 
-    <!-- CABECERA -->
-    <div class="header">
-        <h1>🖥️ Editor Web - Live Preview IDE</h1>
-        <div class="controls">
-            <button id="btnPreview" class="action-button" onclick="updatePreview()">▶️ Ejecutar</button>
-            <button id="btnRefresh" class="action-button" onclick="updatePreview()">🔄 Refrescar</button>
-            <button id="btnClearAll" class="action-button" onclick="clearAll()">🗑️ Limpiar</button>
-            <!-- NUEVO BOTÓN: DESCARGAR -->
-            <button id="btnDownload" class="action-button" onclick="downloadCode()">💾 Descargar</button>
-        </div>
+<div class="header">
+
+    <h1>🖥️ IDE Web Profesional</h1>
+
+    <div class="controls">
+
+        <button id="btnRun"
+            class="action-button"
+            onclick="updatePreview()">
+            ▶ Ejecutar
+        </button>
+
+        <button id="btnDownload"
+            class="action-button"
+            onclick="downloadHTML()">
+            💾 Descargar
+        </button>
+
+        <button id="btnFull"
+            class="action-button"
+            onclick="toggleFullscreen()">
+            ⛶ Pantalla completa
+        </button>
+
+        <button id="btnClear"
+            class="action-button"
+            onclick="clearAll()">
+            🗑 Limpiar
+        </button>
+
     </div>
 
-    <!-- CONTENEDOR IDE -->
-    <div class="ide-container">
-        <!-- PANEL IZQUIERDA: EDITOR CON LÍNEAS -->
-        <div class="code-input-panel">
-            <!-- Columna de Números -->
-            <div class="line-numbers" id="lineNumbers" style="display: none;"> <!-- Oculto por defecto hasta que haya texto -->
-                <!-- Los números se generan aquí con JS -->
-            </div>
-            
-            <div class="editor-container">
-                <textarea id="codeInput" oninput="handleInput()"></textarea>
-                <!-- Capa Invisible para Colores -->
-                <div id="highlightLayer"></div>
-            </div>
-        </div>
+</div>
 
-        <!-- PANEL DERECHA: PREVIEW -->
-        <div class="preview-output">
-            <iframe id="previewFrame"></iframe>
-        </div>
-    </div>
+<div class="ide-container">
 
-<script>
-    // --- LÓGICA PRINCIPAL ---
-    const codeInput = document.getElementById('codeInput');
-    const highlightLayer = document.getElementById('highlightLayer');
-    const lineNumbers = document.getElementById('lineNumbers');
-    const previewFrame = document.getElementById('previewFrame');
+    <div class="editor-panel" id="editorPanel">
 
-    // 1. MOTOR RENDERIZADOR (Funcionalidad Original)
-    function updatePreview() {
-        const userCode = codeInput.value;
+<textarea id="codeInput">
+<!DOCTYPE html>
+<html>
+<head>
 
-        const fullDocument = `
-            <!DOCTYPE html>
-            <html>
-            <head>
-                <title>Resultado IDE</title>
-                <style>
-                    /* Aquí iría CSS extra si lo necesitaras, 
-                       pero el CSS del usuario ya está en el código -->
-                </style>
-            </head>
-            <body>
-                ${userCode} 
-                <div style="margin-top:20px; color:#555; font-size:12px;"><!-- Generado por IDE -->
-                </div>
-            </body>
-            </html>
-        `;
+<style>
 
-        try {
-            const iframeDoc = previewFrame.contentWindow.document;
-            iframeDoc.open(); 
-            iframeDoc.write(fullDocument); 
-            iframeDoc.close(); 
-        } catch (e) {
-            console.error("Error renderizado:", e);
-        }
-    }
+body{
+    font-family:Arial;
+    text-align:center;
+    padding:40px;
+}
 
-    // 2. GENERADOR DE LÍNEAS DE CÓDIGO
-    function updateLineNumbers() {
-        const text = codeInput.value;
-        const lines = text.split('\n');
-        let lineHtml = '';
-        for (let i = 0; i < lines.length; i++) {
-            lineHtml += (i + 1) + '<br>';
-        }
-        // Limitamos a 50 líneas para no saturar si el archivo es inmenso
-        if (lines.length > 50) {
-            lineHtml = lines.slice(0, 50).map((_, i) => i + 1).join('<br>') + '<br>...';
-        }
-        
-        if (lines.length > 0) {
-            lineNumbers.style.display = 'block';
-            lineNumbers.innerHTML = lineHtml;
-            // Ajustar altura al textarea
-            lineNumbers.style.lineHeight = codeInput.style.lineHeight;
-            lineNumbers.style.fontSize = codeInput.style.fontSize;
-        } else {
-            lineNumbers.style.display = 'none';
-        }
-    }
+h1{
+    color:#28a745;
+}
 
-    // 3. DESTACADO DE SINTAXIS (Overlay)
-    function highlightCode(code) {
-        // Regex simple para destacar elementos comunes
-        let html = code;
+button{
+    background:#0078d7;
+    color:white;
+    border:none;
+    padding:10px 20px;
+    border-radius:5px;
+}
 
-        // Colores por defecto para las clases
-        const styles = `
-            .tag { color: #569cd6; } 
-            .attr { color: #9cdcfe; } 
-            .class { color: #dcdcaa; } 
-            .id { color: #c586c0; } 
-            .string { color: #ce9178; } 
-            .comment { color: #579057; } 
-            .js-keyword { color: #569cd6; } 
-        `;
-        // Injectamos los estilos en el highlightLayer para que se vean los colores
-        highlightLayer.style.cssText += styles;
+</style>
 
-        // Reemplazos Regex para colorear texto
-        // 1. Comentarios CSS (/* ... */)
-        html = html.replace(/(\/\*[\s\S]*?\*\/)/g, '<span class="comment">$1</span>');
-        
-        // 2. Comentarios JS (// ... )
-        html = html.replace(/(\/\/.*)/g, '<span class="comment">$1</span>');
+</head>
 
-        // 3. Strings CSS ( 'texto' o "texto" )
-        html = html.replace(/('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")/g, '<span class="string">$&</span>');
+<body>
 
-        // 4. HTML Tags
-        // Matcheamos <tag ... >
-        html = html.replace(/(&lt;([a-z0-9]+)(?:\s+[^&=]+?\/?|\s+))*\s*(&gt;)/g, '<span class="tag">&lt;$2$3&gt;</span>');
-        
-        // 5. ID de clases (#clase)
-        html = html.replace(/#[a-zA-Z0-9_-]+/g, '<span class="id">$&</span>');
-        
-        // 6. Palabras clave JS (funciones, var, let, const, if, return, etc)
-        const keywords = ['var', 'let', 'const', 'function', 'return', 'if', 'else', 'for', 'while', 'document', 'window', 'console', 'window.onload', 'function ', 'const ', 'let ', 'var '];
-        const kwRegex = new RegExp(`\\b(${keywords.join('|')})\\b`, 'gi');
-        html = html.replace(kwRegex, '<span class="js-keyword">$&</span>');
+<h1>Hola Mundo</h1>
 
-        // 7. Attributes HTML (name="value")
-        // Añadimos estilo a atributos simples
-        html = html.replace(/([a-zA-Z0-9-_]+)(?:\s*=\s*("|')(.*?)(?=\1))*\s*/g, '<span class="attr">$&</span>');
+<p>Vista previa en tiempo real.</p>
 
-        return html;
-    }
+<button onclick="alert('Funciona correctamente')">
+Probar JavaScript
+</button>
 
-    // 4. MANEJO DEL EVENTO INPUT (TODO)
-    function handleInput() {
-        updatePreview();
-        updateLineNumbers();
-        updateHighlighter();
-    }
-
-    // Actualizar solo el resaltado (muy rápido)
-    function updateHighlighter() {
-        const code = codeInput.value;
-        highlightLayer.innerHTML = highlightCode(code);
-    }
-
-    // 5. DESCARGAR CÓDIGO
-    function downloadCode() {
-        const text = codeInput.value;
-        const blob = new Blob([text], { type: 'text/html' });
-        const url = URL.createObjectURL(blob);
-        
-        // Crea link temporal
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'mi-web.html';
-        a.style.display = 'none';
-        
-        // Click virtual
-        document.body.appendChild(a);
-        a.click();
-        
-        // Limpieza
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-    }
-
-    // --- LIMPIAR ---
-    function clearAll() {
-        codeInput.value = ''; 
-        lineNumbers.style.display = 'none';
-        highlightLayer.innerHTML = '';
-        updatePreview();
-    }
-
-    // --- INICIALIZACIÓN ---
-    // Resaltar el texto inicial al cargar
-    window.onload = () => {
-        updatePreview();
-        // Pequeño delay para asegurar que el DOM del iframe cargó
-        setTimeout(updateHighlighter, 500); 
-    };
-
-    // --- SINCRONIZACIÓN DE SCROLL ---
-    // Para que el texto coloreado se mueva junto con el textarea
-    const container = document.querySelector('.editor-container');
-    codeInput.addEventListener('scroll', () => {
-        highlightLayer.scrollTop = codeInput.scrollTop;
-        highlightLayer.scrollLeft = codeInput.scrollLeft;
-    });
-
-</script>
 </body>
 </html>
+</textarea>
+
+    </div>
+
+    <div class="resizer" id="resizer"></div>
+
+    <div class="preview-panel">
+
+        <iframe id="previewFrame"></iframe>
+
+    </div>
+
+</div>
+
+<div class="status-bar">
+
+    <div class="status-left">
+
+        <span id="lineInfo">
+            Línea 1, Columna 1
+        </span>
+
+        <span id="charCount">
+            0 caracteres
+        </span>
+
+    </div>
+
+    <div class="status-right">
+
+        <span id="fileSize">
+            0 KB
+        </span>
+
+    </div>
+
+</div>
+
+<script>
+
+const editor = CodeMirror.fromTextArea(
+    document.getElementById('codeInput'),
+    {
+        mode:'htmlmixed',
+        theme:'dracula',
+        lineNumbers:true,
+        lineWrapping:true,
+        autoCloseTags:true,
+        matchBrackets:true
+    }
+);
+
+const frame =
+document.getElementById('previewFrame');
+
+function updatePreview(){
+
+    const html =
+    editor.getValue();
+
+    localStorage.setItem(
+        'ide-html',
+        html
+    );
+
+    const doc =
+    frame.contentWindow.document;
+
+    doc.open();
+    doc.write(html);
+    doc.close();
+
+    updateStats();
+}
+
+function updateStats(){
+
+    const cursor =
+    editor.getCursor();
+
+    document.getElementById('lineInfo')
+    .textContent =
+    `Línea ${cursor.line + 1}, Columna ${cursor.ch + 1}`;
+
+    const content =
+    editor.getValue();
+
+    document.getElementById('charCount')
+    .textContent =
+    `${content.length} caracteres`;
+
+    const bytes =
+    new Blob([content]).size;
+
+    document.getElementById('fileSize')
+    .textContent =
+    `${(bytes/1024).toFixed(2)} KB`;
+}
+
+function clear
