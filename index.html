@@ -1,21 +1,190 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <title>Summernote</title>
-  <link href="https://stackpath.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css" rel="stylesheet">
-  <script src="https://code.jquery.com/jquery-3.5.1.min.js"></script>
-  <script src="https://stackpath.bootstrapcdn.com/bootstrap/3.4.1/js/bootstrap.min.js"></script>
-  <link href="https://cdn.jsdelivr.net/npm/summernote@0.9.0/dist/summernote.min.css" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/summernote@0.9.0/dist/summernote.min.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IDE Web Profesional - Live Preview</title>
+    <!-- Nueva estructura de estilos mejorada -->
+    <style>
+        /* ============================================== */
+        /* 🎨 ESTILOS GLOBALES Y LAYOUT (CSS) - MANTENIDOS */
+        /* ============================================== */
+        
+        /* Tema oscurizado para el editor de código */
+        .dark-theme {
+            background-color: #282c34;
+            color: #abb2bf;
+        }
+        
+        /* Botones y controles */
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 20px;
+            background-color: #373b41; /* Fondo para la barra superior */
+            color: white;
+        }
+        
+        .action-button {
+            padding: 10px 20px;
+            background-color: #4e69fa; /* Azul moderno */
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            margin: 0 15px;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        .action-button:hover {
+            background-color: #5680ff;
+            transform: scale(1.05);
+        }
+
+        /* Mejorar la apariencia de los nombres de elementos */
+        .info-panel {
+            background-color: rgba(255, 255, 255, 0.1);
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+
+        /* Cabecera mejorada */
+        .header {
+            position: fixed; top: 0;
+            left: 0;
+            right: 0;
+            background-color: #1e2127; /* Más oscuro */
+            color: white;
+            padding: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+            z-index: 10;
+        }
+
+        /* Contenedor IDE (Izquierda: Código | Derecha: Resultado) */
+        .ide-container {
+            display: flex;
+            height: calc(100vh - 65px);
+        }
+
+        /* Panel izquierdo (Editor) */
+        .code-panel { 
+            flex: 1; 
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            max-height: calc(100vh - 65px);
+            overflow: hidden;
+        }
+
+        /* EL TEXTAREA (Editor de Código) */
+        #codeInput {
+            flex-grow: 1;
+            width: 100%; 
+            background-color: #3742fa; /* Fondo para código */
+            color: white;
+        }
+
+        /* Mejorar la vista previa de elementos HTML */
+        .element-preview {
+            border-radius: 5px;
+            overflow: hidden;
+            padding-bottom: 10px;
+        }
+
+        /* Estilo para h1 */
+        .preview-h1 {
+            background-color: rgba(40, 96, 235, 0.8);
+            color: white;
+            padding: 10px;
+        }
+
+        /* Botones en la cabecera */
+        .header-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Establecer altura para el iframe */
+        .preview-output {
+            position: relative;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        #previewFrame {
+            width: 100%; 
+            height: calc(100vh - 65px);
+            border: none;
+        }
+
+    </style>
 </head>
-<body>
-  <div id="summernote"><p>Hello Summernote</p></div>
-  <script>
-    $(document).ready(function() {
-        $('#summernote').summernote();
-    });
-  </script>
+
+<body class="dark-theme">
+
+    <!-- CABECERA (Barra de Herramientas) -->
+    <div class="header">
+        <!-- Título y vista previa de elementos en la cabecera -->
+        <div class="header-controls">
+            <!-- BOTÓN PRINCIPAL DE EJECUCIÓN -->
+            <div style="flex-grow: 1; text-align: left;">
+                <h1 style="color: #61afef;">🖥️ Editor Web - Live Preview IDE</h1>
+            </div>
+
+            <!-- VISTA PREVIA DE ELEMENTOS (Añadido) -->
+            <div class="element-preview">
+                <span style="background-color: #e0e6f2; padding: 5px 10px;">▶️</span>
+                <h3 style="margin: 0; color: #4d61f2;">Código HTML</h3>
+                <div id="codePreview" style="font-family: monospace; background-color: #f3f4f6;">
+                    <span style="color:#0e1755">Hola Mundo</span>
+                </div>
+            </div>
+
+        </div>
+        
+    </body> 
+
+    <script type="text/javascript">
+         // --- REFERENCIAS DOM ---
+        function updateCodePreview() {
+            try {
+                const userCode = document.getElementById('codeInput').value;
+                
+                // Extraer solo los elementos HTML principales
+                const titleMatch = userCode.match(/<title[^>]*>(.*?)<\/title>/i);
+                const h1Match = userCode.match(/<h[^>]*>(.*?)<\/h>/i);
+                const pMatch = userCode.match(/<p[^>]*>(.*?)<\/p>/i);
+                const aMatch = userCode.match(/<a[^>]*>(.*?)<\/a>/i);
+                
+                // Actualizar la vista previa de código en el header
+                const codePreviewElem = document.getElementById('codePreview');
+                
+                if (titleMatch) {
+                    codePreviewElem.innerHTML += userCode.split('<head>')[1] 
+                        ? `<br><span style="font-weight:bold;">Título:</span> ${titleMatch[0]}` 
+                        : `<br><span style="font-weight:bold;">Título:</span> ${titleMatch[1]}`;
+                }
+                
+                // Mostrar vista previa básica de elementos HTML
+                if (h1Match) {
+                    codePreviewElem.innerHTML += `<div style="margin: 20px;">
+                        <h3>Elemento h1</h3>
+                        <p style="font-family: monospace;">${userCode.match(/<h1>([^<]*)/i)?.[1] || 'Sin texto'}</p>
+                    </div>`;
+                }
+                
+            } catch(e) {
+                console.error('Error al actualizar vista previa de código:', e);
+            }
+        }
+
+        // --- REFERENCIAS DOM ---
+        const codeInput = document.getElementById('codeInput');
+        
+    </script>
+
 </body>
 </html>
-
