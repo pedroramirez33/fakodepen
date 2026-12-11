@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editor Web - Live Preview</title>
+    <style>
+        /* --- ESTILOS CSS (Para que se vea profesional) --- */
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f4f9;
+        }
+
+        .container {
+            display: flex;
+            height: 80vh; /* Altura que ocupa la aplicación */
+            gap: 20px;
+            background-color: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .panel {
+            flex: 1; /* Hace que ambos paneles ocupen el mismo espacio */
+            padding: 0;
+            overflow: auto; /* Permite scroll si el contenido es muy grande */
+        }
+
+        h2 {
+            margin-top: 0;
+            padding: 10px;
+            background-color: #eee;
+            border-bottom: 1px solid #ccc;
+            font-size: 1.2em;
+        }
+
+        /* Estilos para el editor (donde se escribe) */
+        #codeInput {
+            width: 100%;
+            height: calc(100% - 35px); /* Ocupa el espacio restante dentro del panel */
+            padding: 10px;
+            border: none;
+            resize: none; /* Deshabilita el cambio manual de tamaño */
+            font-family: monospace; /* Tipografía fija para código */
+            font-size: 14px;
+        }
+
+        /* Estilos para la vista previa (el resultado renderizado) */
+        #previewFrame {
+            width: 100%;
+            height: calc(100% - 35px); /* Ocupa el espacio restante dentro del panel */
+            border: none;
+        }
+
+    </style>
+</head>
+<body>
+
+    <h1>🖥️ Editor Web - Live Preview</h1>
+
+    <div class="container">
+        <!-- PANEL DE ENTRADA (El usuario pega el código aquí) -->
+        <div class="panel input-panel">
+            <h2>📥 Código (HTML, CSS, JS)</h2>
+            <textarea id="codeInput" placeholder="Pega tu código HTML, CSS o JavaScript aquí...">
+<!-- Ejemplo inicial para probar la funcionalidad -->
+<h1>¡Hola Mundo!</h1>
+<p>Este texto se actualiza en tiempo real.</p></textarea>
+        </div>
+
+        <!-- PANEL DE SALIDA (Donde se ve el resultado) -->
+        <div class="panel output-panel">
+            <h2>👁️ Vista Previa</h2>
+            <!-- El iframe es el que simulará el navegador y mostrará el resultado -->
+            <iframe id="previewFrame"></iframe>
+        </div>
+    </div>
+
+    <script>
+        // --- LÓGICA JAVASCRIPT (El motor de la app) ---
+
+        const codeInput = document.getElementById('codeInput');
+        const previewFrame = document.getElementById('previewFrame');
+
+        // Función principal que toma el texto y lo renderiza
+        function updatePreview() {
+            const userCode = codeInput.value;
+
+            // Creamos un documento completo incluyendo head y body para que el iframe lo entienda
+            const fullDocument = `
+                <!DOCTYPE html>
+                <html>
+                    <head><style>${/* Aquí podrías añadir CSS si lo quieres separado */}</style></head>
+                    <body>${userCode}</body></html>
+            `;
+
+            // Obtenemos el contenido del iframe y lo reemplazamos con nuestro código
+            const iframeDoc = previewFrame.contentWindow.document;
+            iframeDoc.open(); // Abrimos el documento del iframe
+            iframeDoc.write(fullDocument); // Escribimos nuestro código dentro
+            iframeDoc.close(); // Cerramos para que el navegador lo interprete inmediatamente
+        }
+
+        // Detectamos cuando el usuario teclea o pega en el textarea y llamamos a la función de actualización
+        codeInput.addEventListener('input', updatePreview);
+
+        // Inicializamos el preview al cargar la página con el contenido de ejemplo
+        window.onload = updatePreview;
+
+    </script>
+</body>
+</html>
